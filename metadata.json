@@ -1,0 +1,6 @@
+{
+  "name": "Dawn Shift",
+  "description": "Jetlag Recovery Planner by Earth Voyage Hub. Gentle day-by-day sleep, daylight, and caffeine windows tailored to your flight.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

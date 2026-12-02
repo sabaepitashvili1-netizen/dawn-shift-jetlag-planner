@@ -1,0 +1,265 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #FBF6EF;
+  --surface-card: #FFFDF9;
+  --surface-subtle: #F4EDE3;
+  --surface-navy: #1F2A44;
+  --surface-navy-elevated: #2A3859;
+
+  --text-primary: #1F2A44;
+  --text-secondary: #55627D;
+  --text-muted: #6C7891;
+
+  --accent-apricot: #E8A24A;
+  --accent-apricot-hover: #DC9338;
+  --color-sleep: #8FA6D9;
+  --color-light: #F2C46D;
+  --color-caffeine: #EE9B7A;
+
+  --atmo-peach: #FFE3CC;
+  --atmo-sky: #DCE9F5;
+
+  /* Live destination theme tokens (default to Dawn Shift apricot & dawn gradient) */
+  --dest-accent: #E8A24A;
+  --dest-accent-hover: #DC9338;
+  --dest-accent-soft: #FFE3CC;
+  --dest-bg-start: #FFE3CC;
+  --dest-bg-end: #DCE9F5;
+  --dest-overlay: rgba(31, 42, 68, 0.35);
+
+  --radius-card: 28px;
+  --radius-input: 18px;
+  --radius-pill: 9999px;
+
+  --shadow-card:
+    0 20px 48px -20px rgba(31, 42, 68, 0.08),
+    0 4px 16px -4px rgba(31, 42, 68, 0.04);
+  --shadow-card-hover:
+    0 26px 56px -18px rgba(31, 42, 68, 0.13),
+    0 8px 22px -6px rgba(31, 42, 68, 0.06);
+  --shadow-navy:
+    0 24px 52px -18px rgba(31, 42, 68, 0.34),
+    0 6px 18px -6px rgba(31, 42, 68, 0.18);
+  --shadow-button:
+    0 10px 24px -8px rgba(31, 42, 68, 0.22),
+    0 2px 6px -2px rgba(31, 42, 68, 0.08);
+  --shadow-button-hover:
+    0 14px 28px -8px rgba(31, 42, 68, 0.28),
+    0 4px 10px -2px rgba(31, 42, 68, 0.1);
+}
+
+@theme {
+  --font-serif: "Fraunces", "Noto Serif Georgian", Georgia, serif;
+  --font-sans: "DM Sans", "Noto Sans Georgian", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--text-primary);
+    background-color: var(--bg-cream);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-cream);
+    color: var(--text-primary);
+    line-height: 1.65;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+  }
+}
+
+.type-hero {
+  font-size: clamp(2.5rem, 4.6vw, 3.55rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.type-heading {
+  font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.14;
+}
+
+.type-subhead {
+  font-size: clamp(1.375rem, 2.4vw, 1.85rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Custom subtle scrollbars for dropdowns */
+.dawn-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.dawn-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dawn-scroll::-webkit-scrollbar-thumb {
+  background: rgba(31, 42, 68, 0.15);
+  border-radius: 9999px;
+}
+
+/* Print stylesheet for Results view */
+@media print {
+  @page {
+    margin: 12mm;
+    size: auto;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-card {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+    break-inside: avoid;
+  }
+
+  .print-dark-card {
+    background: #1F2A44 !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-color {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* Destination photo marquee & Ken Burns */
+.marquee-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
+}
+
+.marquee-row {
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+}
+
+.marquee-track {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  will-change: transform;
+}
+
+.marquee-track-left {
+  animation: dawn-marquee-left 48s linear infinite;
+}
+
+.marquee-track-right {
+  animation: dawn-marquee-right 54s linear infinite;
+}
+
+.marquee-row:hover .marquee-track,
+.marquee-row:focus-within .marquee-track,
+.marquee-paused .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes dawn-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-33.3333%, 0, 0);
+  }
+}
+
+@keyframes dawn-marquee-right {
+  0% {
+    transform: translate3d(-33.3333%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dawn-ken-burns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.05);
+  }
+}
+
+.ken-burns {
+  animation: dawn-ken-burns 12s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dawn-route-halo {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.65);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+}
+
+.route-dest-halo {
+  transform-origin: center;
+  animation: dawn-route-halo 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dest-theme-transition {
+  transition:
+    background-color 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .marquee-track-left,
+  .marquee-track-right,
+  .ken-burns,
+  .route-dest-halo {
+    animation: none !important;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
