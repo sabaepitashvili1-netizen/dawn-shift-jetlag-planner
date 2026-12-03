@@ -23,7 +23,7 @@ export interface DestinationPreviewModalProps {
   lang: Language;
   t: Translations;
   onClose: () => void;
-  onPlanDestination: (cityId: string) => void;
+  onPlanDestination: (cityId: string, e?: React.MouseEvent<HTMLElement>) => void;
 }
 
 const TAKEOFF_SEEN_KEY = 'dawn-shift:takeoff-intro-seen';
@@ -343,7 +343,7 @@ export const DestinationPreviewModal: React.FC<DestinationPreviewModalProps> = (
                 <Button
                   variant="primary"
                   size="lg"
-                  onClick={() => onPlanDestination(visual.cityId)}
+                  onClick={(e) => onPlanDestination(visual.cityId, e)}
                   className="w-full sm:w-auto shrink-0"
                 >
                   <Sparkles className="w-4 h-4" aria-hidden="true" />

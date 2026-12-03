@@ -65,6 +65,7 @@
   body {
     margin: 0;
     min-height: 100vh;
+    overflow-x: clip;
     background-color: var(--bg-cream);
     color: var(--text-primary);
     line-height: 1.65;
@@ -245,6 +246,27 @@
     border-color 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes dawn-cta-plane-cross {
+  0% {
+    transform: translate3d(-12%, 22px, 0) rotate(-6deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  88% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(112%, -26px, 0) rotate(-4deg);
+    opacity: 0;
+  }
+}
+
+.cta-plane-cross {
+  animation: dawn-cta-plane-cross 22s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -253,7 +275,8 @@
   .marquee-track-left,
   .marquee-track-right,
   .ken-burns,
-  .route-dest-halo {
+  .route-dest-halo,
+  .cta-plane-cross {
     animation: none !important;
   }
 

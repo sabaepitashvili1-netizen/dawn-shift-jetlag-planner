@@ -165,7 +165,7 @@ export const TakeoffScene: React.FC<TakeoffSceneProps> = ({
       className="relative w-full h-[220px] md:h-[320px] rounded-[22px] overflow-hidden select-none bg-[#273A63]"
       style={{ willChange: 'transform, opacity' }}
     >
-      {/* Warm dawn base sky */}
+      {/* Warm dawn base sky + subtle sunrise runway atmosphere */}
       <div
         aria-hidden="true"
         className="absolute inset-0"
@@ -173,6 +173,16 @@ export const TakeoffScene: React.FC<TakeoffSceneProps> = ({
           background:
             'linear-gradient(180deg, #273A63 0%, #5B719C 38%, #E8A24A 78%, #FFE3CC 100%)',
         }}
+      />
+      <img
+        src="/assets/aistudio/runway_938014db.png"
+        alt=""
+        aria-hidden="true"
+        width={1024}
+        height={1024}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        className="absolute inset-0 w-full h-full object-cover object-[50%_58%] opacity-30 mix-blend-luminosity pointer-events-none"
       />
 
       {/* Destination theme sky layer crossfading in during climb */}

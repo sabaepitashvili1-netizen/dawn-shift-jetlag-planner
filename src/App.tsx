@@ -1,4 +1,4 @@
-import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import React, { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { AtmosphereLayer } from './components/AtmosphereLayer';
 import { DestinationPreviewModal } from './components/DestinationPreviewModal';
@@ -7,6 +7,7 @@ import { ErrorView } from './components/ErrorView';
 import { Header } from './components/Header';
 import { LandingView } from './components/LandingView';
 import { LoadingView } from './components/LoadingView';
+import { PlannerTransition } from './components/PlannerTransition';
 import { PlannerWizard } from './components/PlannerWizard';
 import { ResultsView } from './components/ResultsView';
 import { Toast } from './components/ui/Toast';
@@ -17,7 +18,6 @@ import { DURATION, EASE_DAWN } from './lib/motion';
 import {
   addDaysToDateStr,
   buildPlanIcs,
-  computeTimeShiftHours,
   generateRecoveryPlan,
   validateAllSteps,
 } from './lib/plan';
@@ -36,6 +36,23 @@ import {
   WizardStep,
 } from './types';
 
+function extractClickOrigin(e?: React.MouseEvent<HTMLElement>): { x: number; y: number } {
+  if (typeof window === 'undefined') return { x: 720, y: 450 };
+  if (e && e.currentTarget && (e.clientX !== 0 || e.clientY !== 0)) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      };
+    }
+  }
+  return {
+    x: window.innerWidth / 2,
+    y: window.innerHeight / 2,
+  };
+}
+
 export default function App() {
   const reducedMotion = useReducedMotion();
   const demoPresets = useMemo(() => getDemoPresets(), []);
@@ -48,6 +65,10 @@ export default function App() {
   const [autoFocusField, setAutoFocusField] = useState<'destination' | 'bedtime' | null>(
     null
   );
+
+  // Selected destination on the landing screen (persists theme into Planner)
+  const [selectedLandingCityId, setSelectedLandingCityId] = useState<string | null>(null);
+  const [teaserCityId, setTeaserCityId] = useState<string>('new-york');
 
   const [activePlan, setActivePlan] = useState<RecoveryPlan>(() =>
     generateRecoveryPlan(defaultPreset.input, {
@@ -65,19 +86,33 @@ export default function App() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [previewCityId, setPreviewCityId] = useState<string | null>(null);
 
+  const [transitionState, setTransitionState] = useState<{
+    active: boolean;
+    origin: { x: number; y: number } | null;
+  }>({ active: false, origin: null });
+
   const loadingTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const transitionTimersRef = useRef<number[]>([]);
+  const landingScrollYRef = useRef<number>(0);
+  const restoreScrollRef = useRef<boolean>(false);
+  const skipLandingExitRef = useRef<boolean>(false);
 
   const t = useMemo(() => getCopy(lang), [lang]);
 
-  // Active destination theme resolution: main preview modal follows previewCityId,
-  // wizard follows input.destinationId, loading & results follow activePlan.destination.id.
+  // Active destination theme resolution
   const activeDestinationId = useMemo(() => {
-    if (screen === 'main' && previewCityId) return previewCityId;
+    if (screen === 'main') return previewCityId || selectedLandingCityId;
     if (screen === 'wizard') return input.destinationId;
     if (screen === 'loading' || screen === 'results') return activePlan.destination.id;
-    return null;
-  }, [screen, previewCityId, input.destinationId, activePlan.destination.id]);
+    return selectedLandingCityId;
+  }, [
+    screen,
+    previewCityId,
+    selectedLandingCityId,
+    input.destinationId,
+    activePlan.destination.id,
+  ]);
 
   const activeDestinationVisual = useMemo(
     () => getDestinationVisual(activeDestinationId),
@@ -100,17 +135,6 @@ export default function App() {
     root.style.setProperty('--dest-overlay', activePalette.overlayTint);
   }, [activePalette]);
 
-  const tbsJfkPreset = demoPresets[1];
-  const sampleTbsJfkShift = useMemo(() => {
-    const origin = getCityById(tbsJfkPreset.input.originId)!;
-    const dest = getCityById(tbsJfkPreset.input.destinationId)!;
-    return computeTimeShiftHours(
-      origin.timeZone,
-      dest.timeZone,
-      tbsJfkPreset.input.departureDate
-    ).shiftHours;
-  }, [tbsJfkPreset]);
-
   const fraBkkDemoPlan = useMemo(
     () =>
       generateRecoveryPlan(defaultPreset.input, {
@@ -120,12 +144,38 @@ export default function App() {
     [defaultPreset]
   );
 
+  const clearTransitionTimers = () => {
+    for (const id of transitionTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    transitionTimersRef.current = [];
+  };
+
   useEffect(() => {
     return () => {
       if (loadingTimerRef.current !== null) window.clearTimeout(loadingTimerRef.current);
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      clearTransitionTimers();
     };
   }, []);
+
+  // Restore landing scroll position after returning from Planner
+  useEffect(() => {
+    if (screen === 'main' && restoreScrollRef.current) {
+      restoreScrollRef.current = false;
+      const targetY = landingScrollYRef.current;
+      let raf2 = 0;
+      const raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, behavior: 'auto' });
+        });
+      });
+      return () => {
+        window.cancelAnimationFrame(raf1);
+        if (raf2) window.cancelAnimationFrame(raf2);
+      };
+    }
+  }, [screen]);
 
   const showToast = (nextToast: Omit<ToastMessage, 'id'>) => {
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
@@ -159,6 +209,9 @@ export default function App() {
   };
 
   const handleOpenDemo = (key: 'fra-bkk' | 'tbs-jfk', withLoading = true) => {
+    if (screen === 'main') {
+      landingScrollYRef.current = window.scrollY;
+    }
     const preset = demoPresets.find((p) => p.key === key) || demoPresets[0];
     setInput({ ...preset.input });
     const plan = generateRecoveryPlan(preset.input, {
@@ -261,27 +314,107 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
   };
 
-  const handleStartWizard = () => {
+  const launchPlannerWithTransition = (opts?: {
+    event?: React.MouseEvent<HTMLElement>;
+    destinationId?: string;
+    originId?: string;
+  }) => {
+    if (transitionState.active) return;
+
+    if (screen === 'main') {
+      landingScrollYRef.current = window.scrollY;
+    }
+
+    const chosenDest = opts?.destinationId ?? selectedLandingCityId;
+    if (chosenDest) {
+      setSelectedLandingCityId(chosenDest);
+      setInput((prev) => ({
+        ...prev,
+        originId:
+          opts?.originId ??
+          (prev.originId === chosenDest
+            ? chosenDest === 'tbilisi'
+              ? 'frankfurt'
+              : 'tbilisi'
+            : prev.originId),
+        destinationId: chosenDest,
+      }));
+    }
+
+    const origin = extractClickOrigin(opts?.event);
+    clearTransitionTimers();
+    skipLandingExitRef.current = true;
+    setTransitionState({ active: true, origin });
+
+    const switchDelay = reducedMotion ? 100 : 440;
+    const endDelay = reducedMotion ? 240 : 820;
+
+    const t1 = window.setTimeout(() => {
+      setAutoFocusField(null);
+      setWizardStep(1);
+      setScreen('wizard');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }, switchDelay);
+
+    const t2 = window.setTimeout(() => {
+      setTransitionState({ active: false, origin: null });
+      skipLandingExitRef.current = false;
+    }, endDelay);
+
+    transitionTimersRef.current = [t1, t2];
+  };
+
+  const handleStartWizard = (event?: React.MouseEvent<HTMLElement>) => {
+    if (screen === 'main') {
+      launchPlannerWithTransition({ event });
+      return;
+    }
     setAutoFocusField(null);
     setWizardStep(1);
     setScreen('wizard');
     window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
   };
 
-  const handlePlanFromPreview = (cityId: string) => {
+  const handleBuildTeaserPlan = (
+    cityId: string,
+    event?: React.MouseEvent<HTMLElement>
+  ) => {
+    setTeaserCityId(cityId);
+    setSelectedLandingCityId(cityId);
+    launchPlannerWithTransition({
+      event,
+      originId: 'tbilisi',
+      destinationId: cityId,
+    });
+  };
+
+  const handleSelectTeaserCity = (cityId: string) => {
+    setTeaserCityId(cityId);
+    setSelectedLandingCityId(cityId);
+  };
+
+  const handlePlanFromPreview = (
+    cityId: string,
+    event?: React.MouseEvent<HTMLElement>
+  ) => {
     setPreviewCityId(null);
-    setInput((prev) => ({
-      ...prev,
+    setSelectedLandingCityId(cityId);
+    launchPlannerWithTransition({
+      event,
       originId: cityId === 'tbilisi' ? 'frankfurt' : 'tbilisi',
       destinationId: cityId,
-    }));
-    setAutoFocusField(null);
-    setWizardStep(1);
-    setScreen('wizard');
-    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    });
+  };
+
+  const handleReturnToLandingFromWizard = () => {
+    restoreScrollRef.current = true;
+    setScreen('main');
   };
 
   const handleOpenEmpty = () => {
+    if (screen === 'main') {
+      landingScrollYRef.current = window.scrollY;
+    }
     const res = loadPlanFromStorage();
     if (res.ok) {
       setSavedPlan(res.data ?? null);
@@ -297,12 +430,14 @@ export default function App() {
         initial: { opacity: 0 },
         animate: { opacity: 1 },
         exit: { opacity: 0 },
-        transition: { duration: 0.15 },
+        transition: { duration: 0.14 },
       }
     : {
-        initial: { opacity: 0, y: 12, filter: 'blur(4px)' },
-        animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
-        exit: { opacity: 0, y: -10, filter: 'blur(4px)' },
+        initial: { opacity: 0, y: 12 },
+        animate: { opacity: 1, y: 0 },
+        exit: skipLandingExitRef.current
+          ? { opacity: 0, transition: { duration: 0.01 } }
+          : { opacity: 0, y: -10 },
         transition: { duration: DURATION.ui, ease: EASE_DAWN },
       };
 
@@ -328,16 +463,28 @@ export default function App() {
         <Header
           t={t}
           lang={lang}
+          isMainScreen={screen === 'main'}
+          showPlanButton={screen !== 'wizard'}
           onChangeLang={setLang}
           onGoHome={() => {
             clearLoadingTimer();
-            setScreen('main');
-            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+            clearTransitionTimers();
+            setTransitionState({ active: false, origin: null });
+            if (screen === 'main') {
+              window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+            } else {
+              restoreScrollRef.current = false;
+              setScreen('main');
+              window.scrollTo({ top: 0, behavior: 'auto' });
+            }
           }}
           onStartWizard={handleStartWizard}
           onOpenSample={(key) => handleOpenDemo(key, true)}
           onOpenEmpty={handleOpenEmpty}
           onOpenError={() => {
+            if (screen === 'main') {
+              landingScrollYRef.current = window.scrollY;
+            }
             setErrorInfo({ focus: 'route' });
             setScreen('error');
             window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
@@ -346,17 +493,23 @@ export default function App() {
 
         <main className="flex-1">
           <AnimatePresence mode="wait">
-            <motion.div key={`${screen}-${lang}`} {...screenMotionProps}>
+            <motion.div key={screen} {...screenMotionProps}>
               {screen === 'main' && (
                 <LandingView
                   t={t}
                   lang={lang}
-                  sampleTbsJfkShift={sampleTbsJfkShift}
+                  selectedTeaserCityId={teaserCityId}
                   marqueePaused={Boolean(previewCityId)}
+                  onChangeLang={setLang}
                   onStartPlanning={handleStartWizard}
+                  onBuildTeaserPlan={handleBuildTeaserPlan}
+                  onSelectTeaserCity={handleSelectTeaserCity}
                   onViewSample={() => handleOpenDemo('tbs-jfk', true)}
                   onViewEmptyState={handleOpenEmpty}
-                  onSelectMarqueeDestination={(cityId) => setPreviewCityId(cityId)}
+                  onSelectMarqueeDestination={(cityId) => {
+                    setSelectedLandingCityId(cityId);
+                    setPreviewCityId(cityId);
+                  }}
                 />
               )}
 
@@ -376,7 +529,7 @@ export default function App() {
                     setAutoFocusField(null);
                     setWizardStep(nextStep);
                   }}
-                  onGoHome={() => setScreen('main')}
+                  onGoHome={handleReturnToLandingFromWizard}
                   onSubmitPlan={handleSubmitWizard}
                 />
               )}
@@ -475,6 +628,11 @@ export default function App() {
           t={t}
           onClose={() => setPreviewCityId(null)}
           onPlanDestination={handlePlanFromPreview}
+        />
+
+        <PlannerTransition
+          active={transitionState.active}
+          origin={transitionState.origin}
         />
 
         <Toast toast={toast} onDismiss={() => setToast(null)} />

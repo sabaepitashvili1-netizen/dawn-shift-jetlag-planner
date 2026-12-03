@@ -42,6 +42,23 @@ export interface Translations {
   caffeineCardTips: [string, string, string];
   footerLeft: string;
   footerRight: string;
+  navPlanButton: string;
+  heroStorySubtitle: string;
+  scrollCue: string;
+  hookStatement: string;
+  hookSupport: string;
+  storyKicker: string;
+  storyHeading: string;
+  storyStepPrefix: (n: number) => string;
+  teaserKicker: string;
+  teaserTitle: string;
+  teaserOriginNote: string;
+  teaserDestinationLabel: string;
+  teaserResultSentence: (shift: string, dir: string, days: number) => string;
+  teaserSameZoneSentence: (shift: string) => string;
+  teaserBuildButton: string;
+  finalCtaHeading: string;
+  finalCtaSubtext: string;
 
   // Wizard
   home: string;
@@ -198,8 +215,8 @@ const EN: Translations = {
   privacyNote: 'Free. No account. Your data stays in your browser.',
   sampleJourney: 'Sample journey',
   viewSample: 'View sample',
-  marqueeHeading: 'Where are you waking up next?',
-  marqueeSubheading: 'Pick a destination to start with its dawn palette and daylight cues.',
+  marqueeHeading: 'Where are you heading?',
+  marqueeSubheading: 'Pick a destination to preview your route, dawn palette, and daylight cues.',
   destinationPreviewLabel: 'Destination preview',
   routeMapAria: (originName, destName) => `Flight route from ${originName} to ${destName}`,
   takeoffSceneAria: (destName) => `Sunrise takeoff preview toward ${destName}`,
@@ -239,6 +256,28 @@ const EN: Translations = {
   ],
   footerLeft: 'Earth Voyage Hub · Dawn Shift',
   footerRight: 'Simulated, general wellness guidance, not medical advice.',
+  navPlanButton: 'Plan',
+  heroStorySubtitle:
+    'Gentle daily windows for sleep, light, and coffee — tailored to your flight.',
+  scrollCue: 'Scroll',
+  hookStatement: "Your body clock doesn't land when you do.",
+  hookSupport:
+    'While your flight crosses time zones in hours, your circadian rhythm shifts one soft morning at a time.',
+  storyKicker: 'How Dawn Shift guides you',
+  storyHeading: 'Three cues from twilight to morning',
+  storyStepPrefix: (n) => `0${n}`,
+  teaserKicker: 'Instant route check',
+  teaserTitle: 'See how far your clock needs to travel',
+  teaserOriginNote: 'From Tbilisi (TBS)',
+  teaserDestinationLabel: 'Choose a destination',
+  teaserResultSentence: (shift, dir, days) =>
+    `${shift}, ${dir}, about ${days} ${days === 1 ? 'day' : 'days'} to feel fully settled`,
+  teaserSameZoneSentence: (shift) =>
+    `${shift}, same time zone — steady sleep and daylight keep you aligned`,
+  teaserBuildButton: 'Build my full plan',
+  finalCtaHeading: 'Ready for a softer landing?',
+  finalCtaSubtext:
+    'Turn your flight details into calm, day-by-day local windows before you pack.',
 
   home: 'Home',
   stepOf: (step, total) => `Step ${step} of ${total}`,
@@ -405,8 +444,8 @@ const KA: Translations = {
   privacyNote: 'უფასოა. რეგისტრაციის გარეშე. მონაცემები რჩება თქვენს ბრაუზერში.',
   sampleJourney: 'საცდელი მარშრუტი',
   viewSample: 'ნიმუში ნახვა',
-  marqueeHeading: 'სად გაიღვიძებთ შემდეგ მოგზაურობაში?',
-  marqueeSubheading: 'აირჩიეთ ქალაქი მისი განთიადის ფერებითა და დღის გეგმით დასაწყებად.',
+  marqueeHeading: 'სად მიემგზავრებით?',
+  marqueeSubheading: 'აირჩიეთ ქალაქი მარშრუტის, განთიადის ფერებისა და დღის გეგმის სანახავად.',
   destinationPreviewLabel: 'დანიშნულების ადგილი',
   routeMapAria: (originName, destName) => `ფრენის მარშრუტი: ${originName} – ${destName}`,
   takeoffSceneAria: (destName) => `განთიადის აფრენა: ${destName}`,
@@ -446,6 +485,28 @@ const KA: Translations = {
   ],
   footerLeft: 'Earth Voyage Hub · Dawn Shift',
   footerRight: 'სიმულირებული ზოგადი რეკომენდაციები, არ წარმოადგენს სამედიცინო რჩევას.',
+  navPlanButton: 'დაგეგმვა',
+  heroStorySubtitle:
+    'ძილის, დღის სინათლისა და ყავის მშვიდი ფანჯრები — თქვენს ფრენაზე მორგებული.',
+  scrollCue: 'ჩამოსქროლეთ',
+  hookStatement: 'თქვენი ბიოლოგიური საათი თვითმფრინავთან ერთად არ ეშვება.',
+  hookSupport:
+    'თვითმფრინავი სარტყლებს საათებში კვეთს, ორგანიზმის რიტმი კი ნაბიჯ-ნაბიჯ, დილიდან დილამდე ეწყობა.',
+  storyKicker: 'როგორ გეხმარებათ Dawn Shift',
+  storyHeading: 'სამი ნაბიჯი ბინდიდან განთიადამდე',
+  storyStepPrefix: (n) => `0${n}`,
+  teaserKicker: 'სწრაფი შემოწმება',
+  teaserTitle: 'ნახეთ, რამდენად დიდია დროის სხვაობა',
+  teaserOriginNote: 'თბილისიდან (TBS)',
+  teaserDestinationLabel: 'აირჩიეთ დანიშნულების ქალაქი',
+  teaserResultSentence: (shift, dir, days) =>
+    `${shift}, ${dir}, სრულ ადაპტაციას ~${days} დღე დასჭირდება`,
+  teaserSameZoneSentence: (shift) =>
+    `${shift}, იგივე დროის სარტყელი — სტაბილური ძილი და სინათლე საკმარისია`,
+  teaserBuildButton: 'სრული გეგმის შექმნა',
+  finalCtaHeading: 'მზად ხართ უფრო მშვიდი დაფრენისთვის?',
+  finalCtaSubtext:
+    'გადააქციეთ ფრენის დროები ადგილობრივი ძილისა და სინათლის მარტივ გეგმად.',
 
   home: 'მთავარი',
   stepOf: (step, total) => `ნაბიჯი ${step} / ${total}`,
